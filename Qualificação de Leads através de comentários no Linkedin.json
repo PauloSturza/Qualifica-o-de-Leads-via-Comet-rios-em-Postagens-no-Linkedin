@@ -1,0 +1,2706 @@
+{
+  "name": "Qualificação de Leads através de comentários no Linkedin",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "={{\"https://api17.unipile.com:14737/api/v1/posts/\" + $json[\"URL da Postagem\"].match(/\\d{19}/)}}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "account_id",
+              "value": "={{ $json.account_id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-KEY",
+              "value": "={{ $json[\"Chave API\"] }}"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2752,
+        1840
+      ],
+      "id": "1a03288f-f789-4f6d-b344-79ffb8fd2534",
+      "name": "Busca social_id do post no Linkedin",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "amount": "={{ (Math.random() * 5 + 15).toFixed(2); }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -2528,
+        1840
+      ],
+      "id": "5a94f67b-8af6-4e5e-877c-2526f6df9bad",
+      "name": "Wait4",
+      "webhookId": "e180b835-2ec2-4ae6-a22e-4708ccf3daf6"
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://api17.unipile.com:14737/api/v1/posts/\" + $json.social_id +\"/comments\" }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "account_id",
+              "value": "={{ $('Edit Fields').item.json.account_id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-KEY",
+              "value": "={{$('Edit Fields').first().json[\"Chave API\"]}}"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -2304,
+        1840
+      ],
+      "id": "dad70d2c-5d19-4cd4-ad7a-e2de13dadc2e",
+      "name": "Busca Comentários do post no Linkedin"
+    },
+    {
+      "parameters": {
+        "jsCode": "const axios = require('axios');\n\nlet continua = true;\nlet comentarios = [$('Busca Comentários do post no Linkedin').first().json];\n// Variáveis dinâmicas (substitua conforme necessário)\nconst social_id = $('Busca social_id do post no Linkedin').first().json.social_id; // Busca social_id do post no LinkedIn\nlet cursor = $('Busca Comentários do post no Linkedin').first().json.cursor;\nconst account_id = $('Edit Fields').first().json.account_id; // account_id dinâmico\nconst API_KEY = $('Edit Fields').first().json[\"Chave API\"];\n\nwhile ( continua === true ){\n  const url = `https://api17.unipile.com:14737/api/v1/posts/${social_id}/comments?cursor=${cursor}&account_id=${account_id}`;\n  \n  const options = {\n    method: 'GET',\n    headers: { \n      'accept': 'application/json',\n      'X-API-KEY': API_KEY,\n      // Adicione outros headers necessários (ex: Authorization)\n    }\n  };\n  \n  try {\n    const response = await axios(url, options);\n    // Retorna os dados para o próximo nó\n    comentarios.push(response.data);\n    cursor = response.data.cursor\n    if (cursor === null){\n      continua = false;\n      \n    }else{\n       await new Promise(resolve => setTimeout(resolve,14500)); \n    }\n  } catch (error) {\n    throw new Error(`Erro na requisição: ${error.message}`);\n  }\n}\n\nreturn comentarios;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1648,
+        1760
+      ],
+      "id": "a40bdf95-9e15-47f7-8ee8-bffcecd544c7",
+      "name": "Puxa todos os comentários restantes"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -1424,
+        1840
+      ],
+      "id": "978eeb3e-726d-467f-ba22-c797740de866",
+      "name": "Separa todos os comentários em itens"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d0ccafa5-03a8-46be-8dd5-2e3640148b65",
+              "leftValue": "={{ $json.cursor }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2080,
+        1840
+      ],
+      "id": "a54afc74-7d81-4bc0-9952-38741fd0f7fd",
+      "name": "Verifica se  há mais que 100 comentários"
+    },
+    {
+      "parameters": {
+        "amount": "={{ (Math.random() * 5 + 15).toFixed(2); }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -1872,
+        1760
+      ],
+      "id": "7d51abb3-e6d4-4e8e-9d5c-c6187f3ae051",
+      "name": "Wait6",
+      "webhookId": "483756f7-8d3e-476d-82ce-967ced615fc3"
+    },
+    {
+      "parameters": {
+        "maxItems": "={{ $('Edit Fields').item.json[\"Limite de Perfis\"] }}"
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        1840
+      ],
+      "id": "653a5189-6972-4a2e-8033-21bb5f59ef49",
+      "name": "Limita número de comentários ainda sem resposta"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -576,
+        1840
+      ],
+      "id": "9d20716b-ca9b-4750-9412-346022ecef2d",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b3a43700-5181-48b3-ad60-f9c9a1603e8b",
+              "name": "URL da Postagem",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a1221638-4ed7-4f49-b7ae-2a2a819b4835",
+              "name": "account_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "729a731d-1b5a-4d7f-89a4-82da56163344",
+              "name": "Limite de Perfis",
+              "value": null,
+              "type": "number"
+            },
+            {
+              "id": "46aef8f5-53ea-453f-bbb6-2d7c71b1c200",
+              "name": "Chave API",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -3104,
+        1840
+      ],
+      "id": "2ebc529d-ceef-43b4-abc0-444da09a8b5d",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://api17.unipile.com:14737/api/v1/linkedin/company/\" + $('Busca Perfil').item.json.work_experience[0].company_id + \"?account_id=\" + $('Edit Fields').item.json.account_id}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-KEY",
+              "value": "={{ $('Edit Fields').item.json[\"Chave API\"] }}"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1168,
+        2128
+      ],
+      "id": "b8106bf1-0045-4cb7-bb02-5373b848d374",
+      "name": "Busca Perfil da Empresa",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "77923481-7aa1-43d0-8ed0-8ff277957b0c",
+              "leftValue": "={{ $('Busca Perfil').item.json.work_experience[0].company_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        736,
+        2128
+      ],
+      "id": "339d6c52-2abb-4b0f-86e3-9de3720a1691",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "amount": "={{ (Math.random() * 5 + 20).toFixed(2); }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        2128
+      ],
+      "id": "e1e2fdcc-863e-42d6-b46f-261f2347c355",
+      "name": "Wait2",
+      "webhookId": "4a846f8e-7363-49eb-b9a7-5b026835984d"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -3744,
+        1840
+      ],
+      "id": "ddf0125f-6f3b-41ff-96c3-86deedd61105",
+      "name": "Google Sheets",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "URL Perfil do Linkedin"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -3520,
+        1840
+      ],
+      "id": "639e50f2-5d77-4332-922e-f60bbc8064c7",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10,
+              "triggerAtMinute": 13
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -4032,
+        1840
+      ],
+      "id": "0899689c-8308-4c2b-a5ff-25efc9c44e4a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 300752840,
+          "mode": "list",
+          "cachedResultName": "Qualificação de Leads v2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/193paAFMNSMqIiGZghbZ-p46_buu5OOCmpnFSFkSACfo/edit#gid=300752840"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nome ": "={{ $json.first_name + \" \" + $json.last_name}}",
+            "Headline": "={{ $json.headline }}",
+            "URL Perfil do Linkedin": "={{ $('Loop Over Items').item.json.author_details.profile_url }}",
+            "Cargo": "={{ $json.work_experience[0].position || \" \"}}",
+            "Sobre o cargo": "={{ $json.work_experience[0].description || \" \"}}",
+            "Sobre": "={{ $json.summary  || \" \"}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Nome ",
+              "displayName": "Nome ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "URL Perfil do Linkedin",
+              "displayName": "URL Perfil do Linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Headline",
+              "displayName": "Headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sobre",
+              "displayName": "Sobre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Cargo",
+              "displayName": "Cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sobre o cargo",
+              "displayName": "Sobre o cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Empresa ",
+              "displayName": "Empresa ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "HeadiLine da Empresa",
+              "displayName": "HeadiLine da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Linkedin de Empresa",
+              "displayName": "Linkedin de Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre a empresa",
+              "displayName": "Sobre a empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Site da Empresa",
+              "displayName": "Site da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Setor da Empresa",
+              "displayName": "Setor da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Número de Funcionários",
+              "displayName": "Número de Funcionários",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Qualificação - Empresa",
+              "displayName": "Qualificação - Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Qualificação Lead",
+              "displayName": "Qualificação Lead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Montivo da Desqualificação",
+              "displayName": "Montivo da Desqualificação",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Motivo do Indefinido",
+              "displayName": "Motivo do Indefinido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        512,
+        2128
+      ],
+      "id": "50dd1c8b-465e-45bb-894e-d250dc4e0360",
+      "name": "Preenche Dados de quem comentou",
+      "executeOnce": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 300752840,
+          "mode": "list",
+          "cachedResultName": "Qualificação de Leads v2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/193paAFMNSMqIiGZghbZ-p46_buu5OOCmpnFSFkSACfo/edit#gid=300752840"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nome ": "={{ $('Busca Perfil').item.json.first_name + \" \" + $('Busca Perfil').item.json.last_name }}",
+            "Empresa ": "={{ $json.name || \" \" }}",
+            "Sobre a empresa": "={{ $json.description || \" \" }}",
+            "Número de Funcionários": "={{ $json.employee_count || \" \" }}",
+            "Site da Empresa": "={{ $json.website || \" \" }}",
+            "Linkedin de Empresa": "={{ $json.profile_url }}",
+            "Setor da Empresa": "={{ $json.industry || \" \" }}",
+            "HeadiLine da Empresa": "={{ $json.tagline || \" \" }}"
+          },
+          "matchingColumns": [
+            "Nome "
+          ],
+          "schema": [
+            {
+              "id": "Nome ",
+              "displayName": "Nome ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "URL Perfil do Linkedin",
+              "displayName": "URL Perfil do Linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Headline",
+              "displayName": "Headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre",
+              "displayName": "Sobre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cargo",
+              "displayName": "Cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre o cargo",
+              "displayName": "Sobre o cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Empresa ",
+              "displayName": "Empresa ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "HeadiLine da Empresa",
+              "displayName": "HeadiLine da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Linkedin de Empresa",
+              "displayName": "Linkedin de Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Sobre a empresa",
+              "displayName": "Sobre a empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Site da Empresa",
+              "displayName": "Site da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Setor da Empresa",
+              "displayName": "Setor da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Número de Funcionários",
+              "displayName": "Número de Funcionários",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Qualificação - Empresa",
+              "displayName": "Qualificação - Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Qualificação Lead",
+              "displayName": "Qualificação Lead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Montivo da Desqualificação",
+              "displayName": "Montivo da Desqualificação",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Motivo do Indefinido",
+              "displayName": "Motivo do Indefinido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1392,
+        2128
+      ],
+      "id": "63b117ff-354f-4327-9b09-a0e31cd54ce6",
+      "name": "Preenche Dados da Empresa",
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "dc533d58-3357-442e-9ea3-8789db9c1b3e",
+              "leftValue": "={{ $json[\"Qualificação Lead\"] }}",
+              "rightValue": "\"\"",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        288,
+        1488
+      ],
+      "id": "08d6edc8-539f-493b-ab8d-4c14663bc8b5",
+      "name": "Filtra linhas que já foram qualificadas"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        64,
+        1488
+      ],
+      "id": "02b4415a-d89a-49e2-9441-54abb8bd5836",
+      "name": "Busca dados na planilha",
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b65ba661-506c-4649-afa2-90143cd9c853",
+              "leftValue": "={{ $json[\"Número de Funcionários\"] }}",
+              "rightValue": 10,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "9c8dcad3-80b8-4d6d-84b6-01d60563e9ab",
+              "leftValue": "={{ $json[\"Número de Funcionários\"] }}",
+              "rightValue": 50,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        1488
+      ],
+      "id": "870be95a-0b9f-4f78-bc16-4de8de1fc280",
+      "name": "Verifica o número de funcionários da empresa está entre os valores definidos"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "db9336e9-1c3a-45ba-a711-4162a378b778",
+              "leftValue": "={{ $json[\"Número de Funcionários\"] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1056,
+        1600
+      ],
+      "id": "5858513c-b2e9-4f70-af7b-a35b842dcb69",
+      "name": "Verifica se a empresa fornece o número de funcionários"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 300752840,
+          "mode": "list",
+          "cachedResultName": "Qualificação de Leads v2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/193paAFMNSMqIiGZghbZ-p46_buu5OOCmpnFSFkSACfo/edit#gid=300752840"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nome ": "={{ $json[\"Nome \"] }}",
+            "Qualificação - Empresa": "Desqualificado",
+            "Qualificação Lead": "Desqualificado",
+            "Montivo da Desqualificação": "O número de funcionários está fora do range definido."
+          },
+          "matchingColumns": [
+            "Nome "
+          ],
+          "schema": [
+            {
+              "id": "Nome ",
+              "displayName": "Nome ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "URL Perfil do Linkedin",
+              "displayName": "URL Perfil do Linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Headline",
+              "displayName": "Headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre",
+              "displayName": "Sobre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cargo",
+              "displayName": "Cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre o cargo",
+              "displayName": "Sobre o cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Empresa ",
+              "displayName": "Empresa ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "HeadiLine da Empresa",
+              "displayName": "HeadiLine da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Linkedin de Empresa",
+              "displayName": "Linkedin de Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre a empresa",
+              "displayName": "Sobre a empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Site da Empresa",
+              "displayName": "Site da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Setor da Empresa",
+              "displayName": "Setor da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Número de Funcionários",
+              "displayName": "Número de Funcionários",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Qualificação - Empresa",
+              "displayName": "Qualificação - Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Qualificação Lead",
+              "displayName": "Qualificação Lead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Montivo da Desqualificação",
+              "displayName": "Montivo da Desqualificação",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Motivo do Indefinido",
+              "displayName": "Motivo do Indefinido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        1488
+      ],
+      "id": "ae41e302-764e-4605-8dd2-56c27a323ebb",
+      "name": "Preenche Desqualificado por número de funcionários"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 300752840,
+          "mode": "list",
+          "cachedResultName": "Qualificação de Leads v2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/193paAFMNSMqIiGZghbZ-p46_buu5OOCmpnFSFkSACfo/edit#gid=300752840"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nome ": "={{ $json[\"Nome \"] }}",
+            "Qualificação - Empresa": "Indefinido",
+            "Qualificação Lead": "Indefinido",
+            "Motivo do Indefinido": "O número de funcionários da empresa não é fornecido"
+          },
+          "matchingColumns": [
+            "Nome "
+          ],
+          "schema": [
+            {
+              "id": "Nome ",
+              "displayName": "Nome ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "URL Perfil do Linkedin",
+              "displayName": "URL Perfil do Linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Headline",
+              "displayName": "Headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre",
+              "displayName": "Sobre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cargo",
+              "displayName": "Cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre o cargo",
+              "displayName": "Sobre o cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Empresa ",
+              "displayName": "Empresa ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "HeadiLine da Empresa",
+              "displayName": "HeadiLine da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Linkedin de Empresa",
+              "displayName": "Linkedin de Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre a empresa",
+              "displayName": "Sobre a empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Site da Empresa",
+              "displayName": "Site da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Setor da Empresa",
+              "displayName": "Setor da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Número de Funcionários",
+              "displayName": "Número de Funcionários",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Qualificação - Empresa",
+              "displayName": "Qualificação - Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Qualificação Lead",
+              "displayName": "Qualificação Lead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Montivo da Desqualificação",
+              "displayName": "Montivo da Desqualificação",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Motivo do Indefinido",
+              "displayName": "Motivo do Indefinido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1360,
+        1696
+      ],
+      "id": "270f851f-dfc0-4e18-9cb2-d4ed7cdf78f9",
+      "name": "Preenche Indefinido por falta de número de funcionários"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 300752840,
+          "mode": "list",
+          "cachedResultName": "Qualificação de Leads v2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/193paAFMNSMqIiGZghbZ-p46_buu5OOCmpnFSFkSACfo/edit#gid=300752840"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nome ": "={{ $('Verifica o número de funcionários da empresa está entre os valores definidos').item.json[\"Nome \"] }}",
+            "Qualificação - Empresa": "={{ $json.Qualificacao }}",
+            "Montivo da Desqualificação": "={{ $json.Motivo }}"
+          },
+          "matchingColumns": [
+            "Nome "
+          ],
+          "schema": [
+            {
+              "id": "Nome ",
+              "displayName": "Nome ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "URL Perfil do Linkedin",
+              "displayName": "URL Perfil do Linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Headline",
+              "displayName": "Headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre",
+              "displayName": "Sobre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cargo",
+              "displayName": "Cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre o cargo",
+              "displayName": "Sobre o cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Empresa ",
+              "displayName": "Empresa ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "HeadiLine da Empresa",
+              "displayName": "HeadiLine da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Linkedin de Empresa",
+              "displayName": "Linkedin de Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre a empresa",
+              "displayName": "Sobre a empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Site da Empresa",
+              "displayName": "Site da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Setor da Empresa",
+              "displayName": "Setor da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Número de Funcionários",
+              "displayName": "Número de Funcionários",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Qualificação - Empresa",
+              "displayName": "Qualificação - Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Qualificação Lead",
+              "displayName": "Qualificação Lead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Montivo da Desqualificação",
+              "displayName": "Montivo da Desqualificação",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Motivo do Indefinido",
+              "displayName": "Motivo do Indefinido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1632,
+        1056
+      ],
+      "id": "d9092d57-86f9-4abd-aa64-67f1ae49f8c9",
+      "name": "Preenche Desqualificado para empresas desqualificadas"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Qualifique leads baseado APENAS no cargo, seguindo estritamente:\n\n**Critério de Qualificação:**\n✅ **Qualifique** se o cargo contiver:\n   \"CEO\", \"CMO\", \"Fundador\", \"Co-fundador\", \"Founder\", \"co-founder\", \"fundadora\", \"sócio\", \"sócia\", \"partner\", \"diretor\", \"diretora\", \"gerente\"\n\n❌ **Desqualifique** para qualquer outro cargo\n\n**Fluxo:**\n1. Extraia o cargo dos campos \"Cargo\" ou \"Headline\"\n2. Verifique se contém palavra-chave da lista\n3. Ignore todos outros dados (Sobre, Nome, etc)\n\n**Input (JSON):**\n{\n\"Nome\": {{ $json['Nome '] }},\n\"Sobre\": {{ $json.Sobre }},\n\"Cargo\": {{ $json.Cargo }},\n\"Headline\": {{ $json.Headline }}\n}\n\n**Output (APENAS JSON):**\n{\n\"Qualificado\": Qualificado | Desqualificado,\n\"Motivo\": \"\" | \"Cargo não é de tomada de decisão\"\n}\n\n**Exemplos:**\n→ Input: \n{\"Cargo\":\"Co-fundador\",\"Headline\":\"Founder na TechInc\"}\n{\"Qualificado\":\"Desqualificado\",\"Motivo\":\"\"}\n\n→ Input: \n{\"Cargo\":\"Analista Jr\",\"Headline\":\"Especialista em Marketing\"}\n{\"Qualificado\":\"Desqualificado\",\"Motivo\":\"Cargo não é de tomada de decisão\"}\n\n→ Input: \n{\"Cargo\":\"\",\"Headline\":\"CEO | Growth Hacker\"}\n{\"Qualificado\":\"Qualificado\",\"Motivo\":\"\"}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        2080,
+        1056
+      ],
+      "id": "3458b1c2-eba2-4f7f-88c0-80e5f2781e46",
+      "name": "Verifica a Qualificação do Lead",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "amount": "={{ (Math.random() * 5 + 20).toFixed(2); }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        64,
+        2128
+      ],
+      "id": "37068d87-883f-41f1-b347-cbe2757843fa",
+      "name": "Wait",
+      "webhookId": "4a846f8e-7363-49eb-b9a7-5b026835984d"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Classifique empresas como B2B ou B2C com base nestes dados do LinkedIn:\n\n**Critérios Rápidos:**\n✅ **B2B Automático** se:\n- Setor: Tecnologia, SaaS, Consultoria, Indústria, Logística, Serviços Financeiros\n- Headline contém: \"B2B\", \"corporativo\", \"empresas\", \"enterprise\"\n- Descrição menciona: \"para empresas\", \"soluções B2B\", \"clientes corporativos\"\n\n❌ **B2C Automático** se:\n- Setor: Varejo, E-commerce, Consumo, Serviços Pessoais\n\n**Fluxo Simplificado:**\n1. Verifique primeiro o SETOR (desqualifique B2C óbvios)\n2. Analise HEADLINE (termos-chave B2B/B2C)\n3. Confira o conteúdo do site enviado para ajudar no processo de decisão\n\n**Input (JSON):**\n{\n\"Empresa\": \"{{ $json['Empresa '] }}\",\nHeadline da empresa: {{ $json[\"HeadiLine da Empresa\"] }},\nSetor da Empresa: {{ $json[\"Setor da Empresa\"] }},\n\"Sobre a empresa\": \"{{ $json['Sobre a empresa'] }}\"\n\"Site\": {{ $('Filtra linhas que já foram qualificadas').item.json['Site da Empresa'] }}\n}\n\n**Output (APENAS JSON):**\n{\n\"Qualificacao\": \"Qualificado\" | \"Desqualificado\" | \"Indefinido\",\n\"Motivo\": \"\" | \"Empresa que trabalha como B2C\" | \"Empresa não forneceu informações suficientes para decidir se é B2B ou B2C\"\n}\n\n**Exemplos:**\n{\n\"Empresa\": \"TechCorp\",\n\"Setor\": \"Software\",\n\"Headline\": \"Soluções ERP para empresas\",\n\"Descrição\": \"\",\n\"Site\": \"\"\n}\n→ {\"Qualificacao\":\"Qualificado\",\"Motivo\":\"\"}\n\n{\n\"Empresa\": \"ModaCenter\",\n\"Setor\": \"Varejo de Moda\",\n\"Headline\": \"Gerente de Loja\",\n\"Descrição\": \"\",\n\"Site\": \"\"\n}\n→ {\"Qualificacao\":\"Desqualificado\",\"Motivo\":\"Empresa que trabalha como B2C\"}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1056,
+        1056
+      ],
+      "id": "67fa1c99-910c-4aad-8f69-dfb0a9ea23f7",
+      "name": "Verifica a Qualificação da empresa curto v1"
+    },
+    {
+      "parameters": {
+        "url": "={{ \"https://api17.unipile.com:14737/api/v1/users/\" + $json.author_details.profile_url.split('/').filter(Boolean).pop() + \"?linkedin_sections=%2A\"}}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "account_id",
+              "value": "={{ $('Edit Fields').item.json.account_id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-KEY",
+              "value": "={{$('Edit Fields').first().json[\"Chave API\"]}}"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        288,
+        2128
+      ],
+      "id": "1e326421-54ec-4750-bdaf-f57c072815b9",
+      "name": "Busca Perfil"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/193paAFMNSMqIiGZghbZ-p46_buu5OOCmpnFSFkSACfo/edit?gid=300752840#gid=300752840",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 300752840,
+          "mode": "list",
+          "cachedResultName": "Qualificação de Leads v2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/193paAFMNSMqIiGZghbZ-p46_buu5OOCmpnFSFkSACfo/edit#gid=300752840"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Qualificação - Empresa",
+              "lookupValue": "Qualificado"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1856,
+        1056
+      ],
+      "id": "1692d453-6738-47a8-85e9-8b0ff4e78240",
+      "name": "Google Sheets1",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 300752840,
+          "mode": "list",
+          "cachedResultName": "Qualificação de Leads v2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/193paAFMNSMqIiGZghbZ-p46_buu5OOCmpnFSFkSACfo/edit#gid=300752840"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nome ": "={{ $('Google Sheets1').item.json[\"Nome \"] }}",
+            "Qualificação Lead": "={{ $json.Qualificado }}",
+            "Montivo da Desqualificação": "={{ $json.Motivo }}"
+          },
+          "matchingColumns": [
+            "Nome "
+          ],
+          "schema": [
+            {
+              "id": "Nome ",
+              "displayName": "Nome ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "URL Perfil do Linkedin",
+              "displayName": "URL Perfil do Linkedin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Headline",
+              "displayName": "Headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre",
+              "displayName": "Sobre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Cargo",
+              "displayName": "Cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre o cargo",
+              "displayName": "Sobre o cargo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Empresa ",
+              "displayName": "Empresa ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "HeadiLine da Empresa",
+              "displayName": "HeadiLine da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Linkedin de Empresa",
+              "displayName": "Linkedin de Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Sobre a empresa",
+              "displayName": "Sobre a empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Site da Empresa",
+              "displayName": "Site da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Setor da Empresa",
+              "displayName": "Setor da Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Número de Funcionários",
+              "displayName": "Número de Funcionários",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Qualificação - Empresa",
+              "displayName": "Qualificação - Empresa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Qualificação Lead",
+              "displayName": "Qualificação Lead",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Montivo da Desqualificação",
+              "displayName": "Montivo da Desqualificação",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Motivo do Indefinido",
+              "displayName": "Motivo do Indefinido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2656,
+        1056
+      ],
+      "id": "3f9a6a0b-4d3a-41e8-b611-12c54650f558",
+      "name": "Google Sheets2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ca86ca4d-bd31-4a8e-9911-c7749d29a8e7",
+              "leftValue": "={{ $('Aggregate').item.json[\"URL Perfil do Linkedin\"].indexOf($json.author_details.profile_url) }}",
+              "rightValue": -1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        -1152,
+        1840
+      ],
+      "id": "3e8933aa-5578-4d1b-92b8-1ea857356335",
+      "name": "Filtra comentários já scrapiados",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nlet saida = []\nfor (const item of $input.all()) {\n  const mensagem = item.json.message.content\n  const match = mensagem.match(/\\{[\\s\\S]*\\}/);\n  saida.push(JSON.parse(match));\n  \n}\n\nreturn saida;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        1056
+      ],
+      "id": "05de46fe-7726-494d-a881-442423530e4f",
+      "name": "Converte resposta do GPT em JSON"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nlet saida = []\nfor (const item of $input.all()) {\n  const mensagem = item.json.message.content\n  const match = mensagem.match(/\\{[\\s\\S]*\\}/);\n  saida.push(JSON.parse(match));\n  \n}\n\nreturn saida;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        1056
+      ],
+      "id": "c7cc95bf-a239-4650-9be4-c2856014b74a",
+      "name": "Converte resposta do GPT em JSON1"
+    },
+    {
+      "parameters": {
+        "resource": "person",
+        "name": "={{ $json[\"Nome \"] }}",
+        "additionalFields": {
+          "customProperties": {
+            "property": [
+              {
+                "name": "9e5ce33cd06896751bf66ba3b3435540de6a1b51",
+                "value": "={{ $json[\"URL Perfil do Linkedin\"] }}"
+              }
+            ]
+          },
+          "email": [],
+          "phone": []
+        }
+      },
+      "type": "n8n-nodes-base.pipedrive",
+      "typeVersion": 1,
+      "position": [
+        3152,
+        1056
+      ],
+      "id": "aaa5a72b-8fe4-4d56-972f-c63131b2b96d",
+      "name": "Pipedrive"
+    },
+    {
+      "parameters": {
+        "title": "={{ $json.name }}",
+        "associateWith": "person",
+        "person_id": "={{ $json.id }}",
+        "additionalFields": {
+          "customProperties": {
+            "property": [
+              {
+                "name": "1a314058c3759eb37eef6bd85fc23a21d9f9ca85",
+                "value": "linkedin"
+              },
+              {
+                "name": "f38f4cef2f9a24cdbd77a3a6c0f3436c79c5ecd1",
+                "value": "={{ $('Google Sheets3').item.json[\"Setor da Empresa\"] }}"
+              },
+              {
+                "name": "ae1cf89d5deb3664d7afcc3e19d58f03c8517586",
+                "value": "={{ $('Google Sheets3').item.json[\"Site da Empresa\"] }}"
+              }
+            ]
+          },
+          "stage_id": 20,
+          "status": "open"
+        }
+      },
+      "type": "n8n-nodes-base.pipedrive",
+      "typeVersion": 1,
+      "position": [
+        3376,
+        1056
+      ],
+      "id": "b574aa7a-bd85-4f54-bd79-fbd5500a0a3b",
+      "name": "Pipedrive7"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "",
+          "cachedResultUrl": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2880,
+        1056
+      ],
+      "id": "1937bd4b-6bd6-4bbc-9d8f-5b57152cdc7a",
+      "name": "Google Sheets3",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "## Estes nós buscam os perfis que já foram analisados na planilha e garatem que o mesmo comentário não seja tratado duas vezes.",
+        "height": 400,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -3776,
+        1600
+      ],
+      "id": "45c2f820-bd8d-4b0a-ba28-5d7335f85d17",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Dados que precisam ser preenchidos\n- URL da Postagem: Esse campo deve ser preenchido com a URL da postagem que terá os comentários analisados;\n- account_id: Esses campo deve ser preenchido do com a Account ID gerada pela Unipile;\n- Limite de Perfis: Esse campo deve ser preenchido com a um número inteiro que define número de comentários que seram analisado nessa execução;\n- Chave API: Esse campo deve ser preenchido com uma Chave API gerada no Dashboard da Unipile.",
+        "height": 496,
+        "width": 368
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -3264,
+        1504
+      ],
+      "id": "863735d9-056d-4766-97e7-ecae4fe8526a",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "# Esse comjunto de nós busca todos os comentários da postagem e separa eles em itens.",
+        "height": 432,
+        "width": 1584
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -2832,
+        1568
+      ],
+      "id": "824c23bb-b917-4136-b834-96bdd1a8508d",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "### O primeiro nó filtra os comentários, deixando de fora os que já foram análisados, já o segundo nó limita o número de comentários que serão análisados usando o valor preenchido no campo \"Limite de Perfis\".",
+        "height": 336,
+        "width": 432
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1200,
+        1664
+      ],
+      "id": "6748412a-5b90-412e-92d9-0a53ecd1603c",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Essa sequeência de nós busca os dados, que serão utilizados para qualificar o Lead, no perfil do Linkedin de quem fez o comentário e preenche esses dados na planilha. Então, se possível, também são preenchidos os dados sobre a empresa atual do Lead.",
+        "height": 352,
+        "width": 1632
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        1984
+      ],
+      "id": "fbf8be5d-dca4-4f98-bd9f-6e576c453d86",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "### Esse Looping garante que os dados dos comentários serão extraídos um de cada vez.",
+        "height": 336
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        1664
+      ],
+      "id": "15e4a7e8-4a36-4d79-8d60-2a9771ff3502",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "### Esta sequência de nós usa um prompt no ChatGpt junto com informações extraídas na página do Linkedin da empresa para qualificar a empresa e atualiza a tabela com a qualificação, se ela for B2B ela é qualificada, caso ela só oppere B2C ela é desqualificada ",
+        "height": 288,
+        "width": 1008
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        960
+      ],
+      "id": "99f891a0-4740-4609-8f24-7eeac586f1b2",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "### Esta sequência de nós usa um prompt no ChatGpt junto com informações extraídas na página do Linkedin do Lead para qualificar-lo e atualiza a tabela com a qualificação, se ele estiver em um cargo que seja de tomada decisão ele é qualificada, caso contrário ele é desqualificado.",
+        "height": 288,
+        "width": 992
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2048,
+        960
+      ],
+      "id": "f8823263-839b-454d-ac64-8c2483814120",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "### Envia dados dos Leads para o Pipedrive",
+        "height": 288,
+        "width": 528
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3056,
+        960
+      ],
+      "id": "b968a984-e9e8-4057-bfaa-9c27bf238027",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "Busca todos os dados da Planilha e filtra deixando de fora os perfis que já foram análisados ",
+        "height": 256,
+        "width": 496
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        1408
+      ],
+      "id": "2c871607-1d13-4431-bd24-0cc09b7f4994",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "### Estes nós qualificam a empresa do Lead baseado no número de funcionários, se ele estiver entre 10 e 50 a empresa é considerada qualificada, caso contrário ela é considerada Desqualificada.",
+        "height": 512,
+        "width": 1024
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        672,
+        1344
+      ],
+      "id": "ad58ae69-041a-43ba-ab5c-b335708dee4a",
+      "name": "Sticky Note10"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Busca social_id do post no Linkedin": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "Busca Comentários do post no Linkedin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca Comentários do post no Linkedin": {
+      "main": [
+        [
+          {
+            "node": "Verifica se  há mais que 100 comentários",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Puxa todos os comentários restantes": {
+      "main": [
+        [
+          {
+            "node": "Separa todos os comentários em itens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica se  há mais que 100 comentários": {
+      "main": [
+        [
+          {
+            "node": "Wait6",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Separa todos os comentários em itens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait6": {
+      "main": [
+        [
+          {
+            "node": "Puxa todos os comentários restantes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separa todos os comentários em itens": {
+      "main": [
+        [
+          {
+            "node": "Filtra comentários já scrapiados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limita número de comentários ainda sem resposta": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Busca dados na planilha",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Busca social_id do post no Linkedin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca Perfil da Empresa": {
+      "main": [
+        [
+          {
+            "node": "Preenche Dados da Empresa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Busca Perfil da Empresa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preenche Dados de quem comentou": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preenche Dados da Empresa": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtra linhas que já foram qualificadas": {
+      "main": [
+        [
+          {
+            "node": "Verifica o número de funcionários da empresa está entre os valores definidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca dados na planilha": {
+      "main": [
+        [
+          {
+            "node": "Filtra linhas que já foram qualificadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica o número de funcionários da empresa está entre os valores definidos": {
+      "main": [
+        [
+          {
+            "node": "Verifica a Qualificação da empresa curto v1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verifica se a empresa fornece o número de funcionários",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica se a empresa fornece o número de funcionários": {
+      "main": [
+        [
+          {
+            "node": "Preenche Desqualificado por número de funcionários",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preenche Indefinido por falta de número de funcionários",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica a Qualificação do Lead": {
+      "main": [
+        [
+          {
+            "node": "Converte resposta do GPT em JSON1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Busca Perfil",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica a Qualificação da empresa curto v1": {
+      "main": [
+        [
+          {
+            "node": "Converte resposta do GPT em JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca Perfil": {
+      "main": [
+        [
+          {
+            "node": "Preenche Dados de quem comentou",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preenche Desqualificado para empresas desqualificadas": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets1": {
+      "main": [
+        [
+          {
+            "node": "Verifica a Qualificação do Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtra comentários já scrapiados": {
+      "main": [
+        [
+          {
+            "node": "Limita número de comentários ainda sem resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converte resposta do GPT em JSON": {
+      "main": [
+        [
+          {
+            "node": "Preenche Desqualificado para empresas desqualificadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converte resposta do GPT em JSON1": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pipedrive": {
+      "main": [
+        [
+          {
+            "node": "Pipedrive7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets2": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets3": {
+      "main": [
+        [
+          {
+            "node": "Pipedrive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8951cdbb-9276-4d83-a687-402f449221ea",
+  "meta": {
+    "instanceId": "e1f8d82c7c7db4cbf87392d3e630bde081539e2e679cbae1c0e94d012328e67f"
+  },
+  "id": "bydyPxHu27PAEaxm",
+  "tags": []
+}
